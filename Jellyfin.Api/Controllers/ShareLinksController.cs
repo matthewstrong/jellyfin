@@ -410,6 +410,11 @@ public class ShareLinksController : BaseJellyfinApiController
             .ToArray();
 
         var maxBitrate = request.MaxStreamingBitrate ?? deviceProfile.MaxStreamingBitrate;
+
+        // Track selections only apply to the selected media source, which is implied when there is only one
+        var mediaSourceId = request.MediaSourceId
+            ?? (info.MediaSources.Count == 1 ? info.MediaSources[0].Id : null)
+            ?? string.Empty;
         foreach (var mediaSource in info.MediaSources)
         {
             _mediaInfoHelper.SetDeviceSpecificData(
@@ -419,7 +424,7 @@ public class ShareLinksController : BaseJellyfinApiController
                 User,
                 maxBitrate,
                 request.StartTimeTicks ?? 0,
-                request.MediaSourceId ?? string.Empty,
+                mediaSourceId,
                 request.AudioStreamIndex,
                 request.SubtitleStreamIndex,
                 null,

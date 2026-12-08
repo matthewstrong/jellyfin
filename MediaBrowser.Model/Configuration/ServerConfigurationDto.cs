@@ -121,5 +121,7 @@ public class ServerConfigurationDto
 
     public TrickplayOptions TrickplayOptions { get; set; } = null!;
 
+    public ShareLinkOptions ShareLinkOptions { get; set; } = null!;
+
     public bool EnableLegacyAuthorization { get; set; }
 }

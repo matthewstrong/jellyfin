@@ -76,6 +76,11 @@ public sealed class ShareLinkManager : IShareLinkManager, IDisposable
     /// </summary>
     internal static readonly TimeSpan PasswordFailureWindow = TimeSpan.FromMinutes(15);
 
+    /// <summary>
+    /// How far an expiry date may exceed the maximum lifetime, to allow for clients whose clock differs from the server.
+    /// </summary>
+    internal static readonly TimeSpan ExpirySlack = TimeSpan.FromHours(1);
+
     private readonly IDbContextFactory<JellyfinDbContext> _dbProvider;
     private readonly IServerConfigurationManager _configurationManager;
     private readonly IUserManager _userManager;
@@ -739,52 +744,52 @@ public sealed class ShareLinkManager : IShareLinkManager, IDisposable
 
         if (options.Name?.Trim().Length > 128)
         {
-            throw new ArgumentException("The name must be at most 128 characters long.", nameof(options));
+            throw new ArgumentException("The name must be at most 128 characters long.");
         }
 
         if (options.DateExpires.HasValue && options.DateExpires.Value.ToUniversalTime() <= now)
         {
-            throw new ArgumentException("The expiry date must be in the future.", nameof(options));
+            throw new ArgumentException("The expiry date must be in the future.");
         }
 
         if (maxLifetimeDays > 0)
         {
             if (!options.DateExpires.HasValue)
             {
-                throw new ArgumentException("Share links must expire on this server.", nameof(options));
+                throw new ArgumentException("Share links must expire on this server.");
             }
 
-            if (options.DateExpires.Value.ToUniversalTime() > now.AddDays(maxLifetimeDays))
+            // Allow some slack, as clients compute the expiry date with their own clock
+            if (options.DateExpires.Value.ToUniversalTime() > now.AddDays(maxLifetimeDays).Add(ExpirySlack))
             {
                 throw new ArgumentException(
-                    string.Format(CultureInfo.InvariantCulture, "Share links may last at most {0} days on this server.", maxLifetimeDays),
-                    nameof(options));
+                    string.Format(CultureInfo.InvariantCulture, "Share links may last at most {0} days on this server.", maxLifetimeDays));
             }
         }
 
         if (requirePassword && string.IsNullOrEmpty(newPassword))
         {
-            throw new ArgumentException("Share links must have a password on this server.", nameof(options));
+            throw new ArgumentException("Share links must have a password on this server.");
         }
 
         if (newPassword?.Length > MaxPasswordLength)
         {
-            throw new ArgumentException("The password is too long.", nameof(options));
+            throw new ArgumentException("The password is too long.");
         }
 
         if (options.MaxPlays < 1)
         {
-            throw new ArgumentException("The play limit must be at least 1.", nameof(options));
+            throw new ArgumentException("The play limit must be at least 1.");
         }
 
         if (options.MaxConcurrentViewers < 1)
         {
-            throw new ArgumentException("The viewer limit must be at least 1.", nameof(options));
+            throw new ArgumentException("The viewer limit must be at least 1.");
         }
 
         if (options.AllowDownload && (!Options.AllowDownloads || !user.HasPermission(PermissionKind.EnableContentDownloading)))
         {
-            throw new ArgumentException("Downloads are not allowed for this share link.", nameof(options));
+            throw new ArgumentException("Downloads are not allowed for this share link.");
         }
     }
 

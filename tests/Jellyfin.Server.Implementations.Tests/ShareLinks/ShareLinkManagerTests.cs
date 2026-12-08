@@ -152,6 +152,22 @@ public sealed class ShareLinkManagerTests : IDisposable
     }
 
     [Fact]
+    public async Task CreateAsync_ExpiryWithinClockSlack_IsAllowed()
+    {
+        var (shareLink, _) = await _manager.CreateAsync(_owner, _movie, Options(expires: Now.AddDays(30).AddMinutes(30)));
+
+        Assert.NotNull(shareLink.DateExpires);
+    }
+
+    [Fact]
+    public async Task CreateAsync_InvalidOptions_HasReadableMessage()
+    {
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() => _manager.CreateAsync(_owner, _movie, new ShareLinkCreateOptions()));
+
+        Assert.Equal("Share links must expire on this server.", ex.Message);
+    }
+
+    [Fact]
     public async Task CreateAsync_NoMaxLifetime_AllowsLinksThatNeverExpire()
     {
         _configuration.ShareLinkOptions.MaxLifetimeDays = 0;
