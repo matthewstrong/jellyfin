@@ -75,6 +75,32 @@ public static class ClaimsPrincipalExtensions
                && parsedClaimValue;
     }
 
+    /// <summary>
+    /// Gets a value indicating whether the principal is an anonymous share link viewer.
+    /// </summary>
+    /// <param name="user">Current claims principal.</param>
+    /// <returns><c>true</c> if the request was authenticated with a share link viewer token.</returns>
+    public static bool IsShareLinkViewer(this ClaimsPrincipal user)
+        => !string.IsNullOrEmpty(GetClaimValue(user, InternalClaimTypes.ShareLinkId));
+
+    /// <summary>
+    /// Gets the id of the user whose permissions apply to playback: the authenticated user, or for a
+    /// share link viewer the user that created the share link.
+    /// </summary>
+    /// <param name="user">Current claims principal.</param>
+    /// <returns>The user id, or an empty id for api keys.</returns>
+    public static Guid GetPlaybackUserId(this ClaimsPrincipal user)
+    {
+        var userId = user.GetUserId();
+        if (!userId.Equals(default))
+        {
+            return userId;
+        }
+
+        var ownerId = GetClaimValue(user, InternalClaimTypes.ShareLinkOwnerId);
+        return string.IsNullOrEmpty(ownerId) ? default : Guid.Parse(ownerId);
+    }
+
     private static string? GetClaimValue(in ClaimsPrincipal user, string name)
         => user.Claims.FirstOrDefault(claim => claim.Type.Equals(name, StringComparison.OrdinalIgnoreCase))?.Value;
 }

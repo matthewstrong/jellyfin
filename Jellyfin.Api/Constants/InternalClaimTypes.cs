@@ -39,4 +39,19 @@ public static class InternalClaimTypes
     /// Is Api Key.
     /// </summary>
     public const string IsApiKey = "Jellyfin-IsApiKey";
+
+    /// <summary>
+    /// Share link id.
+    /// </summary>
+    public const string ShareLinkId = "Jellyfin-ShareLinkId";
+
+    /// <summary>
+    /// Share link viewer id.
+    /// </summary>
+    public const string ShareLinkViewerId = "Jellyfin-ShareLinkViewerId";
+
+    /// <summary>
+    /// Id of the user that created the share link.
+    /// </summary>
+    public const string ShareLinkOwnerId = "Jellyfin-ShareLinkOwnerId";
 }

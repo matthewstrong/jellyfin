@@ -7,12 +7,14 @@ using System.Reflection;
 using System.Security.Claims;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
+using System.Threading.RateLimiting;
 using Emby.Server.Implementations;
 using Jellyfin.Api.Auth;
 using Jellyfin.Api.Auth.AnonymousLanAccessPolicy;
 using Jellyfin.Api.Auth.DefaultAuthorizationPolicy;
 using Jellyfin.Api.Auth.FirstTimeSetupPolicy;
 using Jellyfin.Api.Auth.LocalAccessOrRequiresElevationPolicy;
+using Jellyfin.Api.Auth.ShareLinkPolicy;
 using Jellyfin.Api.Auth.SyncPlayAccessPolicy;
 using Jellyfin.Api.Auth.UserPermissionPolicy;
 using Jellyfin.Api.Constants;
@@ -26,6 +28,7 @@ using Jellyfin.Extensions.Json;
 using Jellyfin.Server.Configuration;
 using Jellyfin.Server.Filters;
 using MediaBrowser.Common.Api;
+using MediaBrowser.Common.Extensions;
 using MediaBrowser.Common.Net;
 using MediaBrowser.Model.Configuration;
 using MediaBrowser.Model.Entities;
@@ -33,6 +36,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Cors.Infrastructure;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -62,6 +66,7 @@ namespace Jellyfin.Server.Extensions
             serviceCollection.AddSingleton<IAuthorizationHandler, AnonymousLanAccessHandler>();
             serviceCollection.AddSingleton<IAuthorizationHandler, SyncPlayAccessHandler>();
             serviceCollection.AddSingleton<IAuthorizationHandler, LocalAccessOrRequiresElevationHandler>();
+            serviceCollection.AddSingleton<IAuthorizationHandler, ShareLinkOrDefaultHandler>();
 
             return serviceCollection.AddAuthorizationCore(options =>
             {
@@ -87,9 +92,46 @@ namespace Jellyfin.Server.Extensions
                 options.AddPolicy(Policies.SubtitleManagement, new UserPermissionRequirement(PermissionKind.EnableSubtitleManagement));
                 options.AddPolicy(Policies.LyricManagement, new UserPermissionRequirement(PermissionKind.EnableLyricManagement));
                 options.AddPolicy(
+                    Policies.StreamingOrShareLink,
+                    policy => policy.AddAuthenticationSchemes(AuthenticationSchemes.CustomAuthentication, AuthenticationSchemes.ShareLink)
+                        .AddRequirements(new ShareLinkOrDefaultRequirement(ShareLinkAccess.Stream)));
+                options.AddPolicy(
+                    Policies.DownloadOrShareLink,
+                    policy => policy.AddAuthenticationSchemes(AuthenticationSchemes.CustomAuthentication, AuthenticationSchemes.ShareLink)
+                        .AddRequirements(new ShareLinkOrDefaultRequirement(ShareLinkAccess.Download, PermissionKind.EnableContentDownloading)));
+                options.AddPolicy(
+                    Policies.ShareLinkViewer,
+                    policy => policy.AddAuthenticationSchemes(AuthenticationSchemes.ShareLink)
+                        .RequireClaim(InternalClaimTypes.ShareLinkId));
+                options.AddPolicy(
                     Policies.RequiresElevation,
                     policy => policy.AddAuthenticationSchemes(AuthenticationSchemes.CustomAuthentication)
                         .RequireClaim(ClaimTypes.Role, UserRoles.Administrator));
+            });
+        }
+
+        /// <summary>
+        /// Adds the rate limiting policies of the Jellyfin API.
+        /// </summary>
+        /// <param name="serviceCollection">The service collection.</param>
+        /// <returns>The updated service collection.</returns>
+        public static IServiceCollection AddJellyfinApiRateLimiting(this IServiceCollection serviceCollection)
+        {
+            return serviceCollection.AddRateLimiter(options =>
+            {
+                options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+                // Share link tokens cannot be guessed, but passwords chosen by people can.
+                options.AddPolicy(
+                    RateLimitPolicies.ShareLinkRedeem,
+                    context => RateLimitPartition.GetFixedWindowLimiter(
+                        context.GetNormalizedRemoteIP().ToString(),
+                        _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = 10,
+                            Window = TimeSpan.FromMinutes(1),
+                            QueueLimit = 0
+                        }));
             });
         }
 
@@ -101,7 +143,8 @@ namespace Jellyfin.Server.Extensions
         public static AuthenticationBuilder AddCustomAuthentication(this IServiceCollection serviceCollection)
         {
             return serviceCollection.AddAuthentication(AuthenticationSchemes.CustomAuthentication)
-                .AddScheme<AuthenticationSchemeOptions, CustomAuthenticationHandler>(AuthenticationSchemes.CustomAuthentication, null);
+                .AddScheme<AuthenticationSchemeOptions, CustomAuthenticationHandler>(AuthenticationSchemes.CustomAuthentication, null)
+                .AddScheme<AuthenticationSchemeOptions, ShareLinkAuthenticationHandler>(AuthenticationSchemes.ShareLink, null);
         }
 
         /// <summary>

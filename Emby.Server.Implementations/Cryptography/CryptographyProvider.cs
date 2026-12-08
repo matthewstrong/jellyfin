@@ -40,7 +40,8 @@ namespace Emby.Server.Implementations.Cryptography
             if (string.Equals(hash.Id, "PBKDF2", StringComparison.Ordinal))
             {
                 var iterations = GetIterationsParameter(hash);
-                return hash.Hash.SequenceEqual(
+                return CryptographicOperations.FixedTimeEquals(
+                    hash.Hash,
                     Rfc2898DeriveBytes.Pbkdf2(
                         password,
                         hash.Salt,
@@ -52,7 +53,8 @@ namespace Emby.Server.Implementations.Cryptography
             if (string.Equals(hash.Id, "PBKDF2-SHA512", StringComparison.Ordinal))
             {
                 var iterations = GetIterationsParameter(hash);
-                return hash.Hash.SequenceEqual(
+                return CryptographicOperations.FixedTimeEquals(
+                    hash.Hash,
                     Rfc2898DeriveBytes.Pbkdf2(
                         password,
                         hash.Salt,

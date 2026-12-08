@@ -15,6 +15,7 @@ using Jellyfin.Api.Models.StreamingDtos;
 using Jellyfin.Data.Enums;
 using Jellyfin.Extensions;
 using Jellyfin.MediaEncoding.Hls.Playlist;
+using MediaBrowser.Common.Api;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Controller.Configuration;
 using MediaBrowser.Controller.Library;
@@ -36,7 +37,7 @@ namespace Jellyfin.Api.Controllers;
 /// Dynamic hls controller.
 /// </summary>
 [Route("")]
-[Authorize]
+[Authorize(Policy = Policies.StreamingOrShareLink)]
 [ApiExplorerSettings(IgnoreApi = true)]
 public class DynamicHlsController : BaseJellyfinApiController
 {
@@ -310,7 +311,7 @@ public class DynamicHlsController : BaseJellyfinApiController
                                 state,
                                 playlistPath,
                                 GetCommandLineArguments(playlistPath, state, true, 0),
-                                Request.HttpContext.User.GetUserId(),
+                                Request.HttpContext.User.GetPlaybackUserId(),
                                 TranscodingJobType,
                                 cancellationTokenSource)
                             .ConfigureAwait(false);
@@ -1531,7 +1532,7 @@ public class DynamicHlsController : BaseJellyfinApiController
                                 state,
                                 playlistPath,
                                 GetCommandLineArguments(playlistPath, state, false, segmentId),
-                                Request.HttpContext.User.GetUserId(),
+                                Request.HttpContext.User.GetPlaybackUserId(),
                                 TranscodingJobType,
                                 cancellationTokenSource).ConfigureAwait(false);
                         }

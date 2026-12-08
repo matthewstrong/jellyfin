@@ -12,6 +12,7 @@ using MediaBrowser.Controller.Configuration;
 using MediaBrowser.Controller.Devices;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Net;
+using MediaBrowser.Controller.ShareLinks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Net.Http.Headers;
@@ -123,6 +124,12 @@ namespace Jellyfin.Server.Implementations.Security
             if (!authInfo.HasToken)
             {
                 // Request doesn't contain a token.
+                return authInfo;
+            }
+
+            if (ShareLinkTokens.IsViewerToken(token))
+            {
+                // Share link viewer tokens are only accepted by the share link authentication scheme.
                 return authInfo;
             }
 

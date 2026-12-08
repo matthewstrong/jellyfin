@@ -94,4 +94,19 @@ public static class Policies
     /// Policy name for accessing lyric management.
     /// </summary>
     public const string LyricManagement = "LyricManagement";
+
+    /// <summary>
+    /// Policy name for streaming media, allowing share link viewers to stream the item they are playing.
+    /// </summary>
+    public const string StreamingOrShareLink = "StreamingOrShareLink";
+
+    /// <summary>
+    /// Policy name for downloading media, allowing share link viewers to download the item they were granted.
+    /// </summary>
+    public const string DownloadOrShareLink = "DownloadOrShareLink";
+
+    /// <summary>
+    /// Policy name for endpoints only available to share link viewers.
+    /// </summary>
+    public const string ShareLinkViewer = "ShareLinkViewer";
 }

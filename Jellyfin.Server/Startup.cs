@@ -78,6 +78,7 @@ namespace Jellyfin.Server
             services.AddCustomAuthentication();
 
             services.AddJellyfinApiAuthorization();
+            services.AddJellyfinApiRateLimiting();
 
             var productHeader = new ProductInfoHeaderValue(
                 _serverApplicationHost.Name.Replace(' ', '-'),
@@ -234,6 +235,7 @@ namespace Jellyfin.Server
                 mainApp.UseQueryStringDecoding();
                 mainApp.UseRouting();
                 mainApp.UseAuthorization();
+                mainApp.UseRateLimiter();
 
                 mainApp.UseIPBasedAccessValidation();
                 mainApp.UseWebSocketHandler();

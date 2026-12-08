@@ -285,6 +285,11 @@ public class ServerConfiguration : BaseApplicationConfiguration
     public TrickplayOptions TrickplayOptions { get; set; } = new TrickplayOptions();
 
     /// <summary>
+    /// Gets or sets the public share link options.
+    /// </summary>
+    public ShareLinkOptions ShareLinkOptions { get; set; } = new ShareLinkOptions();
+
+    /// <summary>
     /// Gets or sets a value indicating whether old authorization methods are allowed.
     /// </summary>
     public bool EnableLegacyAuthorization { get; set; }

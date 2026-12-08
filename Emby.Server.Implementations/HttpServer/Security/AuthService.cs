@@ -3,7 +3,9 @@
 using System.Threading.Tasks;
 using Jellyfin.Data;
 using Jellyfin.Database.Implementations.Enums;
+using MediaBrowser.Controller.Authentication;
 using MediaBrowser.Controller.Net;
+using MediaBrowser.Controller.ShareLinks;
 using Microsoft.AspNetCore.Http;
 
 namespace Emby.Server.Implementations.HttpServer.Security
@@ -29,6 +31,12 @@ namespace Emby.Server.Implementations.HttpServer.Security
 
             if (!auth.IsAuthenticated)
             {
+                if (ShareLinkTokens.IsViewerToken(auth.Token))
+                {
+                    // Not a user token: leave share link viewer tokens to the share link authentication scheme.
+                    throw new AuthenticationException("Share link viewer tokens can only be used on share link endpoints.");
+                }
+
                 throw new SecurityException("Invalid token.");
             }
 

@@ -667,13 +667,14 @@ public class LibraryController : BaseJellyfinApiController
     /// <returns>A <see cref="FileResult"/> containing the media stream.</returns>
     /// <exception cref="ArgumentException">User can't download or item can't be downloaded.</exception>
     [HttpGet("Items/{itemId}/Download")]
-    [Authorize(Policy = Policies.Download)]
+    [Authorize(Policy = Policies.DownloadOrShareLink)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesFile("video/*", "audio/*")]
     public async Task<ActionResult> GetDownload([FromRoute, Required] Guid itemId)
     {
-        var userId = User.GetUserId();
+        // Share link viewers download with the permissions of the user that created the link.
+        var userId = User.GetPlaybackUserId();
         var user = userId.IsEmpty()
             ? null
             : _userManager.GetUserById(userId);
@@ -698,7 +699,7 @@ public class LibraryController : BaseJellyfinApiController
             }
         }
 
-        if (user is not null)
+        if (user is not null && !User.IsShareLinkViewer())
         {
             await LogDownloadAsync(item, user).ConfigureAwait(false);
         }

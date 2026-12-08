@@ -81,7 +81,8 @@ public static class StreamingHelpers
             UserAgent = httpRequest.Headers[HeaderNames.UserAgent]
         };
 
-        var userId = httpContext.User.GetUserId();
+        // Share link viewers stream with the permissions of the user that created the link.
+        var userId = httpContext.User.GetPlaybackUserId();
         if (!userId.IsEmpty())
         {
             state.User = userManager.GetUserById(userId);
